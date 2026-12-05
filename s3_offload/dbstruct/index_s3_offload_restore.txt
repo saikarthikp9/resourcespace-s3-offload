@@ -1,0 +1,3 @@
+s3_offload_restore,1,work_queue,1,state,A,0,,,,BTREE,
+s3_offload_restore,1,work_queue,2,next_attempt,A,0,,,,BTREE,
+s3_offload_restore,1,expired_downloads,1,expires_at,A,0,,,YES,BTREE,

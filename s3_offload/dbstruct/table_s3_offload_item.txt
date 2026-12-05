@@ -1,0 +1,6 @@
+batch,char(32),NO,PRI,,
+resource,int,NO,PRI,,
+snapshot,text,NO,,,
+state,varchar(16),NO,,'queued',
+receipt,text,YES,,,
+failure,varchar(64),YES,,,

@@ -1,0 +1,7 @@
+generation,char(32),NO,PRI,,
+batch,char(32),NO,,,
+resource,int,NO,,,
+requester,int,NO,,,
+state,varchar(16),NO,,,
+requested_at,datetime,NO,,,
+expires_at,datetime,YES,,,

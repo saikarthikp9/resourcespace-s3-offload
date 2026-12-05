@@ -1,0 +1,4 @@
+s3_offload_item,1,resource_state,1,resource,A,0,,,,BTREE,
+s3_offload_item,1,resource_state,2,state,A,0,,,,BTREE,
+s3_offload_item,1,work_queue,1,state,A,0,,,,BTREE,
+s3_offload_item,1,work_queue,2,batch,A,0,,,,BTREE,

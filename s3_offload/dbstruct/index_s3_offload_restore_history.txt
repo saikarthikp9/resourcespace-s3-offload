@@ -1,0 +1,3 @@
+s3_offload_restore_history,1,request_history,1,resource,A,0,,,,BTREE,
+s3_offload_restore_history,1,request_history,2,requester,A,0,,,,BTREE,
+s3_offload_restore_history,1,request_history,3,requested_at,A,0,,,,BTREE,

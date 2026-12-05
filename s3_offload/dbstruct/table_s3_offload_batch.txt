@@ -1,0 +1,7 @@
+id,char(32),NO,PRI,,
+collection,int,NO,,,
+requester,int,NO,,,
+approver,int,YES,,,
+state,varchar(16),NO,,'pending',
+created_at,datetime,NO,,CURRENT_TIMESTAMP,
+reviewed_at,datetime,YES,,,
