@@ -10,10 +10,31 @@ use GuzzleHttp\Psr7\Utils;
 
 $plugin = dirname(__DIR__) . '/s3_offload';
 require $plugin . '/vendor/autoload.php';
-require $plugin . '/include/common.php';
+// Exercise the worker with a minimal ResourceSpace root rather than assuming this checkout is an installation.
+$fixture = sys_get_temp_dir() . '/s3-offload-archive-' . bin2hex(random_bytes(8));
+mkdir($fixture . '/include', 0700, true);
+mkdir($fixture . '/plugins/s3_offload/include', 0700, true);
+touch($fixture . '/include/boot.php');
+mkdir($fixture . '/plugins/s3_offload/hooks', 0700);
+copy($plugin . '/hooks/view.php', $fixture . '/plugins/s3_offload/hooks/view.php');
+copy($plugin . '/include/bootstrap.php', $fixture . '/plugins/s3_offload/include/bootstrap.php');
+copy($plugin . '/include/common.php', $fixture . '/plugins/s3_offload/include/common.php');
+register_shutdown_function(static function () use ($fixture): void {
+    unlink($fixture . '/plugins/s3_offload/hooks/view.php');
+    rmdir($fixture . '/plugins/s3_offload/hooks');
+    unlink($fixture . '/plugins/s3_offload/include/common.php');
+    unlink($fixture . '/plugins/s3_offload/include/bootstrap.php');
+    unlink($fixture . '/include/boot.php');
+    rmdir($fixture . '/plugins/s3_offload/include');
+    rmdir($fixture . '/plugins/s3_offload');
+    rmdir($fixture . '/plugins');
+    rmdir($fixture . '/include');
+    rmdir($fixture);
+});
+require $fixture . '/plugins/s3_offload/include/common.php';
 require $plugin . '/include/storage.php';
 require $plugin . '/include/worker.php';
-require $plugin . '/hooks/view.php';
+require $fixture . '/plugins/s3_offload/hooks/view.php';
 $consoleUrl = s3a_console_url(['bucket' => 'photos-bucket', 'region' => 'us-east-1', 'key' => 'photos/a & b+#.jpg']);
 if ($consoleUrl !== 'https://s3.console.aws.amazon.com/s3/object/photos-bucket?region=us-east-1&prefix=photos%2Fa%20%26%20b%2B%23.jpg'
     || s3a_console_url(['bucket' => 'photos-bucket', 'key' => 'photo.jpg']) !== '') {

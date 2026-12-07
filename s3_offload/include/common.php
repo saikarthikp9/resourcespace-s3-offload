@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/bootstrap.php';
+
 function s3a_enabled(): bool
 {
     return ($GLOBALS['s3_offload_enabled'] ?? false) === true;
@@ -156,7 +158,7 @@ function s3a_stage_dir(): string
 {
     $configured = s3a_configured_stage_dir();
     $directory = $configured !== '' && $configured[0] === '/' && !is_link($configured) ? realpath($configured) : false;
-    $webRoot = realpath(dirname(__DIR__, 3));
+    $webRoot = s3a_resourcespace_root();
     $filestore = realpath((string) ($GLOBALS['storagedir'] ?? ''));
     if ($directory === false || $webRoot === false || $filestore === false
         || str_starts_with($directory . '/', $webRoot . '/')

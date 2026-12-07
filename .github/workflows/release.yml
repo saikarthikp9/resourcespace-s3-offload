@@ -1,0 +1,97 @@
+name: Release S3 Offload
+
+on:
+  workflow_dispatch:
+    inputs:
+      increment:
+        description: Version increment
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: s3-offload-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the default branch
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          DISPATCH_REF: ${{ github.ref }}
+        run: |
+          if [[ "$DISPATCH_REF" != "refs/heads/$DEFAULT_BRANCH" ]]; then
+            echo '::error::Run the release workflow from the default branch.'
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check starting branch head
+        id: start
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          git fetch origin "+refs/heads/$DEFAULT_BRANCH:refs/remotes/origin/$DEFAULT_BRANCH" --tags
+          start=$(git rev-parse HEAD)
+          if [[ "$start" != "$(git rev-parse "refs/remotes/origin/$DEFAULT_BRANCH")" ]]; then
+            echo '::error::The default branch changed since this run was requested. Start a new release.'
+            exit 1
+          fi
+          echo "sha=$start" >> "$GITHUB_OUTPUT"
+      - name: Prepare release
+        id: release
+        env:
+          INCREMENT: ${{ inputs.increment }}
+        run: |
+          version=$(python3 scripts/prepare-release.py "$INCREMENT")
+          if git rev-parse --verify --quiet "refs/tags/v$version" >/dev/null; then
+            echo "::error::Tag v$version already exists."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Set up PHP and Composer
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: curl, xml
+          tools: composer:v2
+          coverage: none
+      - name: Build and test release archive
+        run: ./package.sh
+      - name: Preserve tested archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: s3-offload-${{ steps.release.outputs.version }}
+          path: dist/s3-offload-${{ steps.release.outputs.version }}.tar.gz
+          if-no-files-found: error
+      - name: Commit and tag release
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          START_SHA: ${{ steps.start.outputs.sha }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          git fetch origin "+refs/heads/$DEFAULT_BRANCH:refs/remotes/origin/$DEFAULT_BRANCH"
+          if [[ "$(git rev-parse "refs/remotes/origin/$DEFAULT_BRANCH")" != "$START_SHA" ]]; then
+            echo '::error::The default branch changed during the release. Start a new release.'
+            exit 1
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add s3_offload/s3_offload.yaml
+          git commit -m "Release $VERSION"
+          git tag "v$VERSION"
+          git push --atomic --force-with-lease="refs/heads/$DEFAULT_BRANCH:$START_SHA" origin "HEAD:refs/heads/$DEFAULT_BRANCH" "refs/tags/v$VERSION"
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          gh release create "v$VERSION" "dist/s3-offload-$VERSION.tar.gz" --verify-tag --generate-notes --title "S3 Offload $VERSION"
+          echo "Published release v$VERSION." >> "$GITHUB_STEP_SUMMARY"

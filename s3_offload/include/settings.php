@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/naming.php';
+require_once __DIR__ . '/bootstrap.php';
 
 function s3a_configure_schema(): void
 {
@@ -16,13 +17,11 @@ function s3a_configure_schema(): void
 
 function s3a_load_sdk(): void
 {
-    $root = realpath(dirname(__DIR__, 3));
+    $root = s3a_resourcespace_root();
     $configured = $GLOBALS['s3_offload_autoload']
-        ?? (is_file('/app/pkg/s3-offload/vendor/autoload.php')
-            ? '/app/pkg/s3-offload/vendor/autoload.php'
-            : dirname(dirname(__DIR__, 3)) . '/s3_offload_runtime/vendor/autoload.php');
-    $autoload = realpath($configured);
-    if ($root === false || $autoload === false || str_starts_with($autoload, $root . '/')) {
+        ?? dirname($root) . '/s3_offload_runtime/vendor/autoload.php';
+    $autoload = is_string($configured) ? realpath($configured) : false;
+    if (!is_string($configured) || $autoload === false || str_starts_with($autoload, $root . '/')) {
         throw new RuntimeException('Install the AWS SDK outside the ResourceSpace web root.');
     }
     require_once $autoload;

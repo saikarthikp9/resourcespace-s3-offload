@@ -27,10 +27,13 @@ Use the release package or build the plugin from source using the instructions b
 
 **Existing S3 Archival installations:** this is a breaking rename, not an automatic upgrade. Stop the old worker and back up the database and S3 receipts before migrating the three `s3_archival_*` tables to `s3_offload_*`. Manually transfer settings to the new plugin and re-enter credentials; the encryption context changed. Update any custom configuration paths and stage directory settings. Preserve existing S3 objects and receipts, and verify retrieval on a test copy before retiring the old installation. Do not run both plugins together.
 
-1. Extract the release archive, for example `tar -xzf s3-offload-1.0.0.tar.gz`. It contains `s3_offload/`, `s3_offload_runtime/`, the README, and the license.
-2. Copy `s3_offload/` into the ResourceSpace `plugins/` directory. Place `s3_offload_runtime/` alongside the ResourceSpace web root, outside the web-accessible directory. The web server and scheduled worker must be able to read it. For example, if the web root is `/srv/resourcespace`, the default SDK location is `/srv/s3_offload_runtime/vendor/autoload.php`.
-3. Sign in as a ResourceSpace system administrator, open **Admin → System → Plugins**, activate **S3 Offload**, and open **Options**. The first visit creates any missing offload tables; existing offload records and indexes are preserved. For deployment automation, an administrator can run `php plugins/s3_offload/tools/install.php` from the ResourceSpace root.
-4. Configure the plugin using the steps below, then test with disposable resources before offloading real originals.
+1. Upload the release archive to a private directory outside all web-accessible directories using your server's File Manager. Extract it there, or run `tar -xzf s3-offload-VERSION.tar.gz`. It contains `s3_offload/`, `s3_offload_runtime/`, the README, and the license. Do not extract the runtime into the web root, even temporarily.
+2. Choose a plugin layout:
+   - **Direct:** Move `s3_offload/` into the ResourceSpace `plugins/` directory.
+   - **Relocated:** Keep `s3_offload/` in a private directory and create a symbolic link named `plugins/s3_offload` pointing to it. In the actual plugin directory, create `bootstrap.local.php` containing `<?php return '/absolute/path/to/resourcespace';` with the absolute ResourceSpace root. The web server must allow the link; the web server and scheduled CLI user must be able to read the plugin and this configuration file. Keep this file when upgrading.
+3. Place `s3_offload_runtime/` alongside the ResourceSpace root, outside all web-accessible directories. For example, with ResourceSpace at `/srv/resourcespace`, the default SDK location is `/srv/s3_offload_runtime/vendor/autoload.php`. If that directory is web-accessible, place the runtime elsewhere and use the SDK override below. The web server and scheduled worker must be able to read it.
+4. Sign in as a ResourceSpace system administrator, open **Admin → System → Plugins**, activate **S3 Offload**, and open **Options**. The first visit creates any missing offload tables; existing offload records and indexes are preserved. For deployment automation, an administrator can run `php plugins/s3_offload/tools/install.php` from the ResourceSpace root.
+5. Configure the plugin using the steps below, then test with disposable resources before offloading real originals.
 
 When upgrading an existing S3 Offload installation, open **Options** as a system administrator (or run the installation tool) before resuming the worker. This applies the retrieval-duration and history schema changes. Earlier request history that was overwritten before the upgrade cannot be recovered.
 
@@ -55,7 +58,13 @@ To create a distributable archive, use PHP 8.3+, Composer 2, and PHP cURL and XM
 ./package.sh
 ```
 
-The script installs the locked dependencies, runs the offload tests, and writes `dist/s3-offload-1.0.0.tar.gz`. Transfer that archive to the ResourceSpace server and follow [Install the plugin](#install-the-plugin). Package and test on the intended platform before relying on a release.
+The script installs the locked dependencies, runs the offload tests, and writes `dist/s3-offload-VERSION.tar.gz`, using the version in the plugin manifest. Transfer that archive to the ResourceSpace server and follow [Install the plugin](#install-the-plugin). Package and test on the intended platform before relying on a release.
+
+## Publish a release
+
+From the repository's default branch, open **Actions → Release S3 Offload → Run workflow** and choose a patch, minor, or major increment. The workflow updates the plugin manifest version, installs the locked dependencies, runs the tests, and publishes the archive on a GitHub release tagged `vVERSION`. It commits the version change only if the default branch has not moved during the build. The workflow requires permission to push to the default branch and create tags and releases; branch protection may need to allow GitHub Actions.
+
+The tested archive is also saved as a workflow artifact. If the branch and tag were pushed but publishing the GitHub release failed, download that artifact and create the release for the existing tag with it; do not run the workflow again to recover the same release.
 
 ## Daily use
 
@@ -84,7 +93,7 @@ Back up the ResourceSpace database, including the catalog and offload receipts, 
 
 ## Local verification
 
-Run `composer install --working-dir=s3_offload` and `php tests/archive.php`. The tests exercise the real AWS SDK command paths against mock S3 responses. Live S3 bucket policies, Object Lock behavior, and production-scale transfer timing need validation in the pilot.
+Run `composer install --working-dir=s3_offload`, `php tests/archive.php`, and `php tests/paths.php`. The tests exercise the real AWS SDK command paths against mock S3 responses. Live S3 bucket policies, Object Lock behavior, and production-scale transfer timing need validation in the pilot.
 
 ## License
 

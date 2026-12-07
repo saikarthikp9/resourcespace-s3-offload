@@ -1,7 +1,9 @@
 <?php
 
-require dirname(__DIR__, 3) . '/include/boot.php';
-require dirname(__DIR__, 3) . '/include/authenticate.php';
+require_once dirname(__DIR__) . '/include/bootstrap.php';
+$resourcespaceRoot = s3a_resourcespace_root();
+require $resourcespaceRoot . '/include/boot.php';
+require $resourcespaceRoot . '/include/authenticate.php';
 require_once dirname(__DIR__) . '/include/common.php';
 require_once dirname(__DIR__) . '/include/requests.php';
 
@@ -97,7 +99,7 @@ try {
     $request = null;
 }
 
-include dirname(__DIR__, 3) . '/include/header.php';
+include $resourcespaceRoot . '/include/header.php';
 ?>
 <div class="BasicsBox">
     <h1><?= $collection > 0 || $resourceRef > 0 ? 'Request offload' : 'S3 offload requests' ?></h1>
@@ -195,4 +197,4 @@ include dirname(__DIR__, 3) . '/include/header.php';
         <p>No offload requests yet.</p>
     <?php } ?>
 </div>
-<?php include dirname(__DIR__, 3) . '/include/footer.php';
+<?php include $resourcespaceRoot . '/include/footer.php';

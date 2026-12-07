@@ -1,2 +1,6 @@
 /s3_offload/vendor/
 /dist/
+
+/s3_offload/bootstrap.local.php
+
+.DS_Store

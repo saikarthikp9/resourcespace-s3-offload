@@ -1,7 +1,9 @@
 <?php
 
-require dirname(__DIR__, 3) . '/include/boot.php';
-require dirname(__DIR__, 3) . '/include/authenticate.php';
+require_once dirname(__DIR__) . '/include/bootstrap.php';
+$resourcespaceRoot = s3a_resourcespace_root();
+require $resourcespaceRoot . '/include/boot.php';
+require $resourcespaceRoot . '/include/authenticate.php';
 require_once dirname(__DIR__) . '/include/common.php';
 require_once dirname(__DIR__) . '/include/settings.php';
 
@@ -87,7 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-include dirname(__DIR__, 3) . '/include/header.php';
+include $resourcespaceRoot . '/include/header.php';
 ?>
 <div class="BasicsBox">
     <h1>S3 Offload settings</h1>
@@ -163,4 +165,4 @@ include dirname(__DIR__, 3) . '/include/header.php';
     </form>
 </div>
 <script src="<?= s3a_html($baseurl . '/plugins/s3_offload/pages/setup.js') ?>" defer></script>
-<?php include dirname(__DIR__, 3) . '/include/footer.php'; ?>
+<?php include $resourcespaceRoot . '/include/footer.php'; ?>

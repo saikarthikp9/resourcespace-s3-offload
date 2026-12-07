@@ -5,7 +5,8 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-require dirname(__DIR__, 3) . '/include/boot.php';
+require_once dirname(__DIR__) . '/include/bootstrap.php';
+require s3a_resourcespace_root() . '/include/boot.php';
 CheckDBStruct(dirname(__DIR__) . '/dbstruct');
 
 fwrite(STDOUT, "S3 Offload tables are installed.\n");
