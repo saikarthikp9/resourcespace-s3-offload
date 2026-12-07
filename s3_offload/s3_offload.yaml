@@ -1,7 +1,7 @@
 name: s3_offload
 title: S3 Offload
 author: Sai Karthik
-version: 1.0.0
+version: 1.0.1
 icon: archive
 category: Asset Processing
 desc: Staff request and administrators approve offloading of selected originals to one or two verified S3 copies.
